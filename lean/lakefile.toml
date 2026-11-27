@@ -1,0 +1,6 @@
+name = "Phi4"
+version = "1.0.0"
+defaultTargets = ["Phi4"]
+
+[[lean_lib]]
+name = "Phi4"

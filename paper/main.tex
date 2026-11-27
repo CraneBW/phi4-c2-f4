@@ -1,0 +1,405 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,stmaryrd}
+\usepackage{booktabs,array,longtable}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=green!45!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\M}{\mathsf{M}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\pc}[1]{\llbracket #1 \rrbracket}
+\newcommand{\coeff}[1]{[#1]}
+
+\title{Completion Invariance of the $\phi^4$ $c_2$ Invariant over $\mathbb{F}_4$,\\
+Cyclic-Block Prime-Power Formulas, and Martin Obstructions}
+
+\author{CraneBW Research Notes\\
+\small Companion code, SHA-256 certificates, and Lean 4.36.0 formalization:\\
+\small \url{https://github.com/CraneBW/phi4-c2-f4}}
+
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We resolve the Brown--Schnetz $c_2$ completion conjecture over the four-element field $\F_4$ (modulo~$4$) for every $4$-regular graph $K$ on $n \ge 5$ vertices (allowing multiedges and self-loops away from the deleted vertex $v$). Specifically, we prove that
+\[
+  c_2^{(4)}(K \setminus v) \equiv -\bigl(\M(K)/2\bigr)^2 \pmod{4},
+\]
+where $\M(K)$ is the Martin invariant of $K$. As immediate corollaries, $c_2^{(4)}(K \setminus v)$ takes values exclusively in $\{0,3\} \pmod{4}$ and respects completion, standard four-vertex twists, double-triangle reductions, and cut-vanishing unconditionally modulo~$4$. More generally, for every prime power $q = p^s$ and every critical-degree polynomial $F \in \Z[x_1,\dots,x_N]$ ($\deg F \le N$), we establish two elementary mixed-characteristic theorems: (i) an extension-degree precision theorem proving $\pc{F}_{p^s} \equiv (-1)^{N+1} B(p-1)^s \pmod{p^{1+v_p(s)}}$, which upgrades Panzer--Yeats's prime theorem to unconditional completion and twist invariance of $c_2^{(p^s)}(K\setminus v)$ modulo $p^{1+v_p(s)}$ for all $n \ge 6$; and (ii) a universal assumption-free cyclic-block formula recovering the full residue $\pc{F}_{p^s} \bmod p^s$ from the central diagonal coefficients $b_j = \coeff{x^{(p^j-1)\one}} F^{p^j-1}$ via the logarithmic derivative $TB'(T)/B(T)$. We also prove a finite-digit criterion for fixed-modulus diagonals, yielding explicit infinite-sequence obstructions showing that neither $(d_r \bmod q)_{r\ge 0}$ nor $(\M(K^{[r]}) \bmod q)_{r\ge 1}$ determines $c_2^{(q)}$ at $q=4,8,9$ (including three $8$-loop primitive $\phi^4$ graphs sharing all mod-$9$ Martin and diagonal residues with distinct $c_2^{(9)} \in \{8,0,5\}$), refute the scaled-diagonal candidate $d_{p^j-1}/(3p^{2j})$ at $q=25$ on $P_{4,1}$, and prove prime-power completion and twist invariance of the twisted Symanzik pencil $A\prod_e x_e + B\Psi_G^2$ for all $q = p^s$. All theorems are backed by an exhaustive two-engine census through $10$ vertices ($286$ orbits, including all $41$ eight-loop primitives), $9$- and $10$-loop samples, $538$ recomputed Martin invariants, $15$ SHA-256 certificates, and $32$ kernel-checked Lean~4.36.0 theorems with zero \texttt{sorry}, zero warnings, and zero non-constructive axioms.
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+Let $K$ be a $4$-regular undirected graph on $n = |V(K)|$ vertices, where multiedges and self-loops are allowed unless stated otherwise. If $v \in V(K)$ carries no self-loop, its \emph{decompletion} $G = K \setminus v$ has $n-1$ vertices and $m = 2(n-2)$ edges; when $G$ is connected, its first Betti (loop) number is $h = m/2 = n-2$. Assigning an indeterminate $x_e$ to each edge $e \in E(G)$, the \emph{dual Kirchhoff} (or \emph{first Symanzik}) polynomial and the \emph{Kirchhoff} polynomial are
+\[
+  \Psi_G(x) = \sum_{T} \prod_{e \notin T} x_e,
+  \qquad
+  \widetilde{\Psi}_G(x) = \sum_{T} \prod_{e \in T} x_e
+  \in \Z[x_1,\dots,x_m],
+\]
+summed over all spanning trees $T$ of $G$ (empty sum $0$ if $G$ is disconnected). Because $\Psi_G(x) = (\prod_e x_e)\widetilde{\Psi}_G(x^{-1})$, the two polynomials have identical central diagonal coefficients $d_r(G) := \coeff{x^{r\one}} \Psi_G^{2r} = \coeff{x^{r\one}} \widetilde{\Psi}_G^{2r}$ for every integer $r \ge 0$, where $\one = (1,\dots,1)$.
+
+For any polynomial $F \in \Z[x_1,\dots,x_N]$ and prime power $q = p^s$, write $\pc{F}_q := |\{x \in \F_q^N : F(x)=0\}|$ for the affine point count over $\F_q$. Whenever $G$ has at least $3$ vertices and $2$ edges, $q^2 \mid \pc{\Psi_G}_q$~\cite{SchnetzFq,BrownSchnetzK3}, defining Schnetz's arithmetic \emph{$c_2$ invariant}
+\[
+  c_2^{(q)}(G) := \frac{\pc{\Psi_G}_q}{q^2} \bmod q \in \Z/q\Z.
+\]
+Brown and Schnetz conjectured~\cite[Conjecture~4]{BrownSchnetzK3} that $c_2^{(q)}(K\setminus v) \equiv c_2^{(q)}(K\setminus w) \pmod{q}$ for all vertices $v, w$ of a $4$-regular completion $K$ and all prime powers $q$. Following Hu--Yeats's combinatorial proof at $q=2$~\cite{HuYeats}, Panzer and Yeats~\cite{PanzerYeats} introduced the integer Martin sequence $\M(K^{[r]})$ of edge duplications $K^{[r]}$, proved
+\begin{equation}\label{eq:PY-prime}
+  c_2^{(p)}(K\setminus v) \equiv \frac{\M(K^{[p-1]})}{3p} \pmod{p}
+  \qquad (n \ge 6,\ p\text{ prime})
+\end{equation}
+(meaning $3^{-1}(\M(K^{[p-1]})/p) \bmod p$ for $p \ne 3$ and $\M(K^{[2]})/9 \bmod 3$ for $p=3$), and thereby settled completion and twist invariance at all \emph{primes} $p$. At \emph{prime powers} $q = p^s$ ($s \ge 2$), Esipova and Yeats~\cite{EsipovaYeats} obtained the base-prime congruence $c_2^{(p^s)}(G) \equiv (-1)^{s+1}(c_2^{(p)}(G))^s \pmod{p}$, leaving all higher $p$-adic digits—beginning with $c_2^{(4)}(K\setminus v) \bmod 4$—explicitly open~\cite[Sections~1.2, 1.5, 6]{PanzerYeats}.
+
+In this paper we bridge this gap at two levels: an elementary Frobenius-orbit precision theorem that settles $q=4$ completely (and lifts prime-field symmetries to modulo $p^{1+v_p(s)}$ for every $q = p^s$), and an assumption-free cyclic-block diagonal formula that recovers the full modulo-$p^s$ point count for any critical-degree polynomial.
+
+\begin{theorem}[Extension-degree precision; Theorem~A]\label{thm:A}
+Let $N \ge 1$ and $F \in \Z[x_1,\dots,x_N]$ be any polynomial of total degree $\deg(F) \le N$ (constant terms, zero polynomials, and unused variables permitted), and set $B(r) := \coeff{x^{r\one}} F^r$. For every prime power $q = p^s$ with $k = v_p(s)$,
+\begin{equation}\label{eq:thmA}
+  \pc{F}_{p^s} \equiv (-1)^{N+1} B(p-1)^s \pmod{p^{k+1}}.
+\end{equation}
+\end{theorem}
+
+\begin{corollary}[Complete resolution over $\F_4$ and modulo $p^{1+v_p(s)}$]\label{cor:F4}
+Let $K$ be a $4$-regular graph on $n$ vertices (multiedges and self-loops away from $v$ allowed) and let $v \in V(K)$ be any loopless vertex.
+\begin{enumerate}
+  \item For all $n \ge 5$,
+  \[
+    c_2^{(4)}(K \setminus v) \equiv -\bigl(\M(K)/2\bigr)^2 \pmod{4}.
+  \]
+  In particular, $c_2^{(4)}(K\setminus v) \in \{0,3\} \pmod{4}$ always, two graphs with equal $c_2^{(2)}$ necessarily have equal $c_2^{(4)}$, and completion invariance, standard four-vertex twist invariance, double-triangle invariance, and nontrivial $2$-/$4$-edge-cut and $3$-vertex-cut vanishing all hold unconditionally modulo~$4$.
+  \item For all $n \ge 6$ and every prime power $q = p^s$,
+  \begin{equation}\label{eq:cor-ps}
+    c_2^{(p^s)}(K\setminus v) \equiv -\bigl(-c_2^{(p)}(K\setminus v)\bigr)^s \pmod{p^{1+v_p(s)}},
+  \end{equation}
+  so completion invariance, twist invariance, double-triangle invariance, cut vanishing, and Martin determination hold unconditionally modulo $p^{1+v_p(s)}$ (e.g., $\bmod 4$ at $q=4$, $\bmod 8$ at $q=16$, $\bmod 9$ at $q=27$).
+  \item The bound $n \ge 5$ is sharp: at $n=4$ there exist two loopless $4$-regular multigraphs sharing the exact same full Martin sequence $\M(K^{[r]}) = (2r)!$ for all $r \ge 1$ yet having $c_2^{(q)} = -1$ and $0$ at every prime power $q$, and a $4$-regular graph with a self-loop away from the deleted vertex violating completion invariance at every $q$.
+\end{enumerate}
+\end{corollary}
+
+\begin{theorem}[Cyclic-block formula for full mod-$p^s$ point counts; Theorem~B]\label{thm:B}
+Let $F \in \Z[x_1,\dots,x_N]$ ($N \ge 1$) have $\deg(F) \le N$. Fix a prime $p$, set $b_0 := 1$ and $b_j := B(p^j - 1) = \coeff{x^{(p^j-1)\one}} F^{p^j-1}$ for $j \ge 1$, and define integers $w_j$ recursively by Newton's identity
+\[
+  w_j = j b_j - \sum_{i=1}^{j-1} w_i b_{j-i},
+  \qquad\text{equivalently}\qquad
+  \sum_{s \ge 1} w_s T^s = \frac{T B'(T)}{B(T)} \in \Z[[T]]
+\]
+where $B(T) = 1 + \sum_{j\ge 1} b_j T^j$. Then for every $s \ge 1$,
+\[
+  \pc{F}_{p^s} \equiv (-1)^{N+1} w_s \pmod{p^s}.
+\]
+In particular, for any connected critical graph $G = K\setminus v$ ($m = 2h \ge 6$) and any Brown denominator $D^r$ ($3 \le r < m$), setting $F = D^r$ gives $c_2^{(p^s)}(G) \equiv -w_s \pmod{p^s}$.
+\end{theorem}
+
+Theorem~\ref{thm:B} recovers the rank-$1$ higher Hasse--Witt formula of Vlasenko~\cite{Vlasenko} in affine space without smoothness, nondegeneracy, or Newton-polytope assumptions, and works uniformly when $F$ is singular, reducible, or satisfies $p \mid b_1$.
+
+To clarify the relationship between prime-power $c_2$ invariants and the Martin sequence $\M(K^{[r]})$ (equivalently $d_r = \coeff{x^{r\one}}\Psi_G^{2r}$), we establish two sharp structural results.
+
+\begin{theorem}[Finite-digit criterion and fixed-modulus obstructions; Theorem~C]\label{thm:C}
+For any $F \in \Z[x_1,\dots,x_N]$ with $\deg(F) \le N$ and any prime power $q = p^s$, the entire infinite sequence $(B(t) \bmod q)_{t\ge 0}$ is uniquely determined by its initial segment $B(0),\dots,B(q-1) \bmod q$. Applied to $F = \Psi_G^2$ ($B(t) = d_t$):
+\begin{enumerate}
+  \item For every $4$-regular graph $K$ ($n \ge 5$) and every $t \ge 1$, $d_t \equiv 0 \pmod{4}$ identically (whereas $d_1 \bmod 8$ recovers $c_2^{(4)}$ via Corollary~\ref{cor:F4}).
+  \item At $q=8$, the pair $(P_{4,1}, P_{7,11})$ has identical $(d_t \bmod 8)_{t\ge 0}$ and identical $(\M(K^{[r]}) \bmod 8)_{r\ge 1}$ yet $c_2^{(8)} = 7$ and $1$; the same-loop pair $(P_{8,36}, P_{8,37})$ has identical $(d_t \bmod 8)_{t\ge 0}$ yet $c_2^{(8)} = 1$ and $7$ (while $c_2^{(5)} = 1$ vs.~$0$).
+  \item At $q=9$, the three $8$-loop primitive $\phi^4$ graphs $P_{8,4}, P_{8,16}, P_{8,38}$ (all $10$ vertices, $16$ edges) have identical $(d_t \bmod 9)_{t\ge 0}$ and identical $(\M(K^{[r]}) \bmod 9)_{r\ge 1}$, yet take three distinct values $c_2^{(9)} = 8, 0, 5 \pmod{9}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Prime-power Martin determination of the twisted Symanzik pencil; Theorem~D]\label{thm:D}
+Let $E(x) = \prod_{e=1}^m x_e$. For any prime power $q = p^s$ and any parameters $A, B \in \F_q$, the affine point count $\pc{A E(x) + B \Psi_G(x)^2}_q \bmod q$ of a critical graph $G = K\setminus v$ ($m = 2h$) is uniquely determined by $m$ and the finite tuple $d_0,\dots,d_{q-1} \bmod q$. Consequently, the entire family $\pc{AE + B\Psi_G^2}_q \bmod q$ is completion- and twist-invariant at every prime power $q = p^s$.
+\end{theorem}
+
+\section{Mixed-Characteristic Lifting and Proof of Theorem~\ref{thm:A}}
+
+Fix a prime power $q = p^s$ ($s \ge 1$) and $N \ge 1$. Let $R$ be the unramified degree-$s$ extension of $\Z_p$ with residue field $R/pR \cong \F_q$ (constructed by adjoining a root of a monic lift of an irreducible degree-$s$ polynomial over $\F_p$). By Hensel's lemma, the roots of $X^q - X$ in $\F_q$ lift uniquely to the Teichm\"uller set $T = \{0\} \cup \mu_{q-1} \subset R$, where $\mu_{q-1} \cong \F_q^\times$ is cyclic of order $q-1$. Hence
+\begin{equation}\label{eq:ortho}
+  \sum_{t \in T} t^e = \begin{cases}
+    q & \text{if } e = 0, \\
+    q - 1 & \text{if } e > 0 \text{ and } (q-1) \mid e, \\
+    0 & \text{otherwise.}
+  \end{cases}
+\end{equation}
+Since $p^a R \cap \Z = p^a \Z$, any congruence in $R$ between rational integers pulls back directly to $\Z$.
+
+\begin{lemma}[Lifting and central-block extraction]\label{lem:central}
+Let $F \in \Z[x_1,\dots,x_N]$ satisfy $\deg(F) \le N$.
+\begin{enumerate}
+  \item If $u, v \in R$ satisfy $u \equiv v \pmod{p^a}$ ($a \ge 1$), then $u^p \equiv v^p \pmod{p^{a+1}}$. In particular, if $U \in 1 + pR$ then $U^{p^j} \in 1 + p^{j+1}R$ for all $j \ge 0$ (including $p=2$).
+  \item For any positive integer composition $s = d_1 + \cdots + d_t$ with partial sums $j_i = \sum_{a < i} d_a$, set $P(x) = \prod_{i=1}^t F(x^{p^{j_i}})^{p^{d_i}-1}$ (coordinatewise powers). Then
+  \begin{equation}\label{eq:central-block}
+    \sum_{x \in T^N} P(x) \equiv (-1)^N \prod_{i=1}^t B(p^{d_i}-1) \pmod{q}.
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(1) follows from $u^p - v^p = (u-v)\sum_{r=0}^{p-1} u^r v^{p-1-r}$, whose second factor vanishes modulo~$p$; by induction $(1 + p^a z)^p \equiv 1 \pmod{p^{a+1}}$ for every $a \ge 1$ and every prime $p \ge 2$.
+
+For Part~(2), expand $P(x) = \sum_\alpha c_\alpha x^\alpha$ and sum over $x \in T^N$ using~\eqref{eq:ortho}. Any monomial with some $\alpha_\nu = 0$ acquires a factor $q \equiv 0 \pmod{q}$, while any monomial with $(q-1)\nmid \alpha_\nu$ sums to $0$. Because
+\[
+  \deg P \le \sum_{i=1}^t p^{j_i}(p^{d_i}-1) \deg(F) \le (p^s - 1) N = (q-1)N,
+\]
+the only surviving exponent tuple with every $\alpha_\nu \in (q-1)\Z_{>0}$ is $\alpha = (q-1)\one$, contributing $(q-1)^N \equiv (-1)^N \pmod{q}$. Write $\alpha = \sum_{i=1}^t p^{j_i} \beta^{(i)}$, where $\beta^{(i)}$ is an exponent vector from $F^{p^{d_i}-1}$ and hence $\sum_\nu \beta^{(i)}_\nu \le (p^{d_i}-1)N$. Reducing $\sum_i p^{j_i}\beta^{(i)}_\nu = q-1$ modulo $p^{d_1}$ gives $\beta^{(1)}_\nu \equiv p^{d_1}-1 \pmod{p^{d_1}}$, so $\beta^{(1)}_\nu \ge p^{d_1}-1$ for every $\nu$. Summing over $\nu = 1,\dots,N$ forces equality $\beta^{(1)} = (p^{d_1}-1)\one$. Subtracting this block and dividing by $p^{d_1}$ yields $\coeff{x^{(q-1)\one}} P = \prod_{i=1}^t B(p^{d_i}-1)$ by induction on $t$.
+\end{proof}
+
+Notice that the exact indicator function $y^{p^{s-1}(q-1)}$ (equal to $1 \bmod q$ on $R^\times$ and $0 \bmod q$ on $pR$) yields the unreduced Teichm\"uller extraction for arbitrary degree,
+\begin{equation}\label{eq:unreduced}
+  \pc{F}_q \equiv (-1)^{N+1} \sum_{\alpha \in ((q-1)\Z_{>0})^N} \coeff{x^\alpha} F^{p^{s-1}(q-1)} \pmod{q},
+\end{equation}
+which on $q=4$ contains genuinely nonzero off-diagonal multiples of $3$ (for example, on $P_{5,1}$'s $3$-invariant in $N=7$ variables, the central coefficient $\coeff{x^{6\one}}(D^3)^6 = 104959 \equiv 3 \pmod 4$ while the full positive-multiple sum is $1 \pmod 4$, so off-diagonal terms contribute $2 \pmod 4$). Theorem~\ref{thm:A} eliminates off-diagonal terms completely by working with Frobenius-twisted products of critical degree $(q-1)N$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+Write $s = aL$ with $L = p^k$ and $Q = p^a$. Let $\sigma(x) = x^Q$ act coordinatewise on $T^N$; then $\sigma^L = \mathrm{id}$, so every orbit has length $d = p^i$ ($0 \le i \le k$). Define
+\[
+  W(x) := \prod_{j=0}^{L-1} F(\sigma^j x)^{Q-1} \in R,
+\]
+which is constant on $\sigma$-orbits.
+\begin{itemize}
+  \item If $\bar{F}(\bar{x}) \ne 0$ in $\F_q$, then $\sigma^d x = x$ implies $\bar{x} \in \F_{Q^d}^N$, so the single-cycle product $V = \prod_{j=0}^{d-1} F(\sigma^j x)^{Q-1}$ satisfies $V \equiv F(\bar{x})^{\sum_{j=0}^{d-1} Q^j(Q-1)} = F(\bar{x})^{Q^d-1} = 1 \pmod{p}$. Thus $V \in 1+pR$, and Lemma~\ref{lem:central}(1) gives $W(x) = V^{p^{k-i}} \equiv 1 \pmod{p^{k-i+1}}$. Multiplying by the orbit size $p^i$, the orbit sum is $p^i W(x) \equiv p^i \pmod{p^{k+1}}$.
+  \item If $\bar{F}(\bar{x}) = 0$, then $F(\sigma^j x) \in pR$ for every $j$, so $v_p(W(x)) \ge L(Q-1) \ge p^k \ge k+1$, and the orbit contributes $0 \pmod{p^{k+1}}$.
+\end{itemize}
+Summing over all orbits gives $\sum_{x \in T^N} W(x) \equiv q^N - \pc{F}_q \pmod{p^{k+1}}$. Since $N \ge 1$ and $s \ge p^k \ge k+1$, we have $p^{k+1} \mid q^N$. Applying Lemma~\ref{lem:central}(2) to the $L$ equal blocks of length $a$ yields $\sum_{x\in T^N} W(x) \equiv (-1)^N B(Q-1)^L \pmod{p^s}$. Modulo $p$, $F^{Q-1} \equiv \prod_{j=0}^{a-1} F(x^{p^j})^{p-1}$, whose central coefficient equals $B(p-1)^a$ by the same base-$p$ zero-carry argument, so $B(Q-1) \equiv B(p-1)^a \pmod{p}$. Raising to the $L = p^k$-th power via Lemma~\ref{lem:central}(1) gives $B(Q-1)^L \equiv B(p-1)^{aL} = B(p-1)^s \pmod{p^{k+1}}$. Negating yields~\eqref{eq:thmA}.
+\end{proof}
+
+\begin{remark}[Direct $\F_4$ proof formalized in Lean~4]
+For $q=4$, in the Galois ring $R/4R \cong (\Z/4\Z)[w]/(w^2+w+1)$ with conjugation $\overline{w} = w^2$, one checks directly on all $16$ elements $a \in R/4R$ the identity $\mathbf{1}_{a\notin 2R} + a\bar{a} = a^3 + \bar{a}^3$ together with $2a^3 = 2a\bar{a}$, whence summing over the Frobenius-stable grid $T^N$ gives $\sum_{x\in T^N} \mathbf{1}_{F(x)\notin 2R} = \sum_{x\in T^N} F(x) F(x^2) = (-1)^N B(1)^2 \pmod{4}$. This self-contained proof is fully formalized for arbitrary dimension $N$ in \texttt{lean/Phi4/Four.lean} and \texttt{PrimeField.lean}.
+\end{remark}
+
+\section{Cyclic-Block Formula Modulo \texorpdfstring{$p^s$}{p\textasciicircum s} (Proof of Theorem~\ref{thm:B})}
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}]
+Work in the unramified ring $R$ with residue field $\F_{p^s}$ and Teichm\"uller grid $T^N$. Place the $s$ indices $\Z/s\Z$ cyclically on a directed circle. For $x \in T^N$, set $a_i := F(x^{p^i})$ ($i \in \Z/s\Z$). Given a nonempty cut set $S \subseteq \Z/s\Z$, for each cut $i \in S$ let $d(i) \in \{1,\dots,s\}$ denote the clockwise distance to the next element of $S$ (so $\sum_{i\in S} d(i) = s$), and put $P_S(x) := \prod_{i\in S} a_i^{p^{d(i)}-1}$, with $P_\varnothing(x) := 1$. Define
+\begin{equation}\label{eq:J}
+  J(x) := \sum_{\varnothing \ne S \subseteq \Z/s\Z} (-1)^{|S|-1} P_S(x)
+       = 1 - \sum_{S \subseteq \Z/s\Z} (-1)^{|S|} P_S(x).
+\end{equation}
+We claim that $J(x) \equiv \mathbf{1}_{\bar{F}(\bar{x})\ne 0} \pmod{p^s}$ for every $x \in T^N$.
+\begin{itemize}
+  \item If $\bar{a}_0 = 0$, then every $a_i \in pR$, and for every nonempty $S$, $v_p(P_S(x)) \ge \sum_{i\in S} (p^{d(i)}-1) \ge \sum_{i\in S} d(i) = s$, so $J(x) \equiv 0 \pmod{p^s}$.
+  \item If $\bar{a}_0 \ne 0$, then every $a_i \in R^\times$. Set $u_j := a_j^p / a_{j+1} \in 1 + pR$. Along a block from $i$ of length $d$, the telescoping product satisfies
+  \[
+    a_i^{p^d - 1} = \frac{a_{i+d}}{a_i} \prod_{r=0}^{d-1} u_{i+r}^{p^{d-1-r}}.
+  \]
+  Multiplying over all $i \in S$, the boundary ratios $a_{i+d(i)}/a_i$ cancel completely around the circle, leaving $P_S(x) = \prod_{j\in \Z/s\Z} u_j^{p^{d'(j)-1}}$, where $d'(j) \in \{1,\dots,s\}$ is the positive clockwise distance from $j$ to the first cut in $S$ strictly after $j$. For each $j \in \Z/s\Z$ and $1 \le t \le s$, define the arc $I_{j,t} := \{j+1,\dots,j+t\} \subseteq \Z/s\Z$ and $\Delta_{j,t} := u_j^{p^{t-1}} - u_j^{p^t}$. By Lemma~\ref{lem:central}(1), $u_j^{p^{t-1}} \in 1 + p^t R$, so $\Delta_{j,t} \in p^t R$ and $u_j^{p^s} \equiv 1 \pmod{p^s}$. Because $S \cap I_{j,t} \ne \varnothing \iff t \ge d'(j)$ (for $S \ne \varnothing$), telescoping gives
+  \[
+    P_S(x) \equiv \prod_{j \in \Z/s\Z} \Bigl(1 + \sum_{t=1}^s \Delta_{j,t}\,\mathbf{1}_{S \cap I_{j,t} \ne \varnothing}\Bigr) \pmod{p^s},
+  \]
+  which also holds at $S = \varnothing$ since $P_\varnothing = 1$. Expanding $\sum_{S \subseteq \Z/s\Z} (-1)^{|S|} P_S(x)$ via this product, each term picks integers $t_j \in \{0,1,\dots,s\}$ with coefficient $\prod_{t_j > 0} \Delta_{j,t_j} \in p^{\sum_j t_j} R$. If $\sum_j t_j \ge s$, the coefficient is already divisible by $p^s$. If $\sum_j t_j < s$, the union $\bigcup_{t_j > 0} I_{j,t_j}$ has size at most $\sum_j t_j < s$, so some position $r \in \Z/s\Z$ lies outside every selected arc; toggling $r \in S$ preserves every indicator while flipping $(-1)^{|S|}$, so the sum over $S$ vanishes identically. Hence $J(x) \equiv 1 \pmod{p^s}$.
+\end{itemize}
+Next sum~\eqref{eq:J} over $x \in T^N$. For any nonempty $S$ with block lengths $(d_1,\dots,d_t)$, the bijection $x \mapsto x^p$ on $T^N$ rotates an arbitrary cut to $0 \in \Z/s\Z$, so Lemma~\ref{lem:central}(2) yields $\sum_{x\in T^N} P_S(x) \equiv (-1)^N \prod_{r=1}^t b_{d_r} \pmod{p^s}$. Weighting each $t$-element cut set $S$ by choosing one of its $t$ elements as the starting cut corresponds bijectively to choosing a starting position in $\Z/s\Z$ ($s$ choices) and an ordered composition $d_1 + \cdots + d_t = s$ ($d_r \ge 1$). Therefore
+\begin{align*}
+  \sum_{x \in T^N} J(x)
+  &\equiv (-1)^N \sum_{t=1}^s \frac{s}{t} (-1)^{t-1} \sum_{d_1+\dots+d_t = s} b_{d_1}\cdots b_{d_t} \\
+  &= (-1)^N \coeff{T^s} \frac{T B'(T)}{B(T)} = (-1)^N w_s \pmod{p^s},
+\end{align*}
+and $\pc{F}_{p^s} = q^N - \sum_{x\in T^N} J(x) \equiv (-1)^{N+1} w_s \pmod{p^s}$. The logarithmic-derivative identity $(TB'(T)/B(T))B(T) = TB'(T)$ gives the division-free integer recurrence $w_j = j b_j - \sum_{i=1}^{j-1} w_i b_{j-i}$.
+\end{proof}
+
+For $s=2$ and $s=3$, $w_2 = 2b_2 - b_1^2$ and $w_3 = 3b_3 - 3b_1 b_2 + b_1^3$. In particular, at $p=2$ one has $b_2 \equiv b_1^2 \pmod{2}$, so $w_2 \equiv b_1^2 \pmod{4}$, giving a second proof of Theorem~\ref{thm:A} at $q=4$.
+
+\section{Application to \texorpdfstring{$\phi^4$}{phi4} Graphs, Sharp Boundary, and Proof of Corollary~\ref{cor:F4}}
+
+Recall from Brown--Schnetz~\cite[Theorem~29]{BrownSchnetzK3} and Schnetz~\cite[Section~3]{SchnetzGeo} that for any connected graph $G$ with $m = 2h \ge 6$ edges, all $5$-invariants $D^5(a,b,c,d,e)$ exist, higher denominators $D^{r+1} = \pm(AD-BC)$ are defined whenever $D^r = (Ax+B)(Cx+D)$ (retaining all integer content), and for every existing $D^r$ ($3 \le r < m$) and every prime power $q = p^s$,
+\begin{equation}\label{eq:brown-dr}
+  c_2^{(q)}(G) \equiv (-1)^r \pc{D^r}_q \pmod{q}.
+\end{equation}
+Each $D^r$ ($r \ge 3$) has total degree $m - r$ in $N = m - r \ge 1$ ambient variables (for $D^5 = \Psi^{abe,cde}\Psi^{ac,bd}_e - \Psi^{ace,bde}\Psi^{ab,cd}_e$, the two Dodgson factors have degrees $h-3$ and $h-2$, totaling $2h-5 = m-5$; each linear reduction lowers both degree and ambient dimension by~$1$). Since $N + r = m$ is even, $(-1)^r (-1)^{N+1} = -1$, so Theorems~\ref{thm:A} and~\ref{thm:B} give immediately:
+\begin{equation}\label{eq:c2-from-AB}
+  c_2^{(p^s)}(G) \equiv -w_s \pmod{p^s},
+  \qquad
+  c_2^{(p^s)}(G) \equiv -\bigl(-c_2^{(p)}(G)\bigr)^s \pmod{p^{1+v_p(s)}}.
+\end{equation}
+Note that the right-hand side of the second congruence depends only on $c_2^{(p)}(G) \bmod p$, because $p^{v_p(s)} \mid s$ lifts any mod-$p$ congruence to modulo $p^{1+v_p(s)}$ by Lemma~\ref{lem:central}(1). If $G$ is disconnected, $\Psi_G = 0$, so $c_2^{(q)}(G) = 0$ at every $q$ and~\eqref{eq:c2-from-AB} still holds trivially.
+
+\begin{proposition}[All-prime-power vanishing for multiedges, self-loops, and $2$-edge cuts]\label{prop:multiedge}
+Let $G$ be a connected graph with $m = 2h \ge 6$ edges. If two distinct edges $a, b \in E(G)$ form a parallel pair, or either is a self-loop, or $\{a,b\}$ disconnects $G$, then $c_2^{(q)}(G) \equiv 0 \pmod{q}$ for every prime power $q$. Consequently, if a $4$-regular graph $K$ on $n \ge 5$ vertices has any multiedge or self-loop, then $c_2^{(q)}(K\setminus v) \equiv 0 \pmod{q}$ for every loopless vertex $v \in V(K)$ and every prime power $q$.
+\end{proposition}
+
+\begin{proof}
+Pick any three other distinct edges $c, d, e \in E(G)$ and form $D^5 = \Psi^{abe,cde}\Psi^{ac,bd}_e - \Psi^{ace,bde}\Psi^{ab,cd}_e$. In any Dodgson minor $\Psi^{I,J}_L$, Laplace expansion in the diagonal edge variables $U \subseteq E \setminus (I \cup J \cup L)$ multiplies $\prod_{u \in U} x_u$ by $\pm \det(\tilde{E}_{E\setminus(I\cup U)})\det(\tilde{E}_{E\setminus(J\cup U)})$, which vanishes unless both $E\setminus(I\cup U)$ and $E\setminus(J\cup U)$ are spanning trees of $G$. In both factors $\Psi^{abe,cde}$ and $\Psi^{ab,cd}_e$, the first tree omits $\{a,b\}$ whereas the second tree contains $\{a,b\}$. If $\{a,b\}$ is a $2$-cycle or contains a self-loop, no spanning tree contains $\{a,b\}$; if $\{a,b\}$ contains or forms an edge cut, no spanning tree omits $\{a,b\}$. Thus $D^5 = 0$ identically in $\Z[x]$, and~\eqref{eq:brown-dr} gives $c_2^{(q)}(G) \equiv 0 \pmod{q}$ for all $q$.
+
+Now let $K$ be $4$-regular with $n \ge 5$, containing a multiedge or self-loop, and delete a loopless vertex $v$. Any self-loop of $K$ survives in $G = K \setminus v$. Any parallel pair either survives in $G$ (cycle case) or has $v$ as one endpoint and some vertex $u \ne v$ as the other, leaving $\deg_G(u) \le 2$. If $\deg_G(u) = 0$, $G$ is disconnected; if $\deg_G(u) \in \{1,2\}$, the incident edge(s) at $u$ (padded with any edge if $\deg_G(u)=1$) form a $2$-edge cut in $G$, so $D^5 = 0$ again.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:F4}]
+For $n \ge 6$, Panzer--Yeats's theorem~\eqref{eq:PY-prime} gives $c_2^{(p)}(K\setminus v) \equiv \M(K^{[p-1]})/(3p) \pmod{p}$, and in particular $c_2^{(2)}(K\setminus v) \equiv \M(K)/2 \pmod{2}$. Substituting into~\eqref{eq:c2-from-AB} immediately proves Part~(2) and the $n \ge 6$ case of Part~(1), transferring completion invariance, four-vertex twist invariance, double-triangle invariance, and nontrivial $2$-/$4$-edge-cut and $3$-vertex-cut vanishing from~\cite{PanzerYeats} to modulo $p^{1+v_p(s)}$ (and full modulo~$4$ at $q=4$).
+
+For $n = 5$, the unique simple $4$-regular graph is $K_5$, whose decompletion $K_4$ has $\M(K_5) = 6$ and $D^5 = -x_6$, giving $c_2^{(q)}(K_4) \equiv -1 \equiv -(\M(K_5)/2)^2 \pmod{4}$ (and $-1 \pmod{q}$ for all $q$). Every other $5$-vertex $4$-regular graph $K$ with a loopless vertex $v$ has a multiedge or self-loop, so $c_2^{(q)}(K\setminus v) \equiv 0 \pmod{q}$ by Proposition~\ref{prop:multiedge}. Moreover, $4 \mid \M(K)$ for every $5$-vertex $4$-regular multigraph $K$ (either $K$ has a self-loop so $\M(K)=0$, or an exhaustive check of the $7$ loopless $5$-vertex $4$-regular graphs—and all $49$ graphs / $78$ orbits allowing loops, certified in \texttt{boundary.json}—confirms $4 \mid \M(K)$ for every nonsimple case, so $-(\M(K)/2)^2 \equiv 0 \pmod{4}$).
+
+For Part~(3) ($n=4$), every loopless $4$-regular graph on $4$ vertices has equal opposite-edge multiplicities $(a,b,c)$ with $a+b+c=4$. Compare $K_1 = (2,2,0)$ and $K_2 = (2,1,1)$. After $r$-fold edge duplication, every valid transition at a vertex of $K_1^{[r]}$ or $K_2^{[r]}$ bijectively pairs the $2r$ half-edges of a $2r$-bundle with the remaining $2r$ half-edges (yielding $(2r)!$ loop-free $3$-vertex graphs with $\M=1$), so $\M(K_1^{[r]}) = \M(K_2^{[r]}) = (2r)!$ for all $r \ge 1$. Yet $\Psi_{K_1\setminus v} = (x+y)(z+t)$ has $2q^3 - q^2$ zeros ($c_2^{(q)} = -1$), whereas $\Psi_{K_2\setminus v} = xy + (x+y)(z+t)$ has $q^3$ zeros ($c_2^{(q)} = 0$). Finally, the $4$-vertex graph with edges $\{02,03,03,03,11,12,12,23\}$ has two loopless vertices $0$ and $2$: deleting $0$ leaves $\Psi = x(y+z)$ ($2q^3-q^2$ zeros, $c_2^{(q)} = -1$), whereas deleting $2$ disconnects vertex $1$ ($q^4$ zeros, $c_2^{(q)} = 0$).
+\end{proof}
+
+\section{Finite-Digit Obstructions and Twisted Pencils (Theorems~\ref{thm:C} and~\ref{thm:D})}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}]
+For any polynomial $H \in \Z[x_1,\dots,x_N]$, set $R_0(H) := H$ and $R_j(H) := H(x)^{p^j} - H(x^p)^{p^{j-1}}$ ($j \ge 1$). Since $H(x)^p \equiv H(x^p) \pmod{p}$, repeated $p$-th powering via Lemma~\ref{lem:central}(1) shows $p^j \mid R_j(H)$ in $\Z[x]$. Given a base-$p$ digit word $u = (u_0,\dots,u_{L-1}) \in \{0,\dots,p-1\}^L$ representing $t(u) = \sum_{i=0}^{L-1} u_i p^i$, telescope each factor:
+\[
+  F(x)^{t(u)} = \prod_{i=0}^{L-1} (F^{u_i})^{p^i}
+  = \prod_{i=0}^{L-1} \sum_{j=0}^i R_j(F^{u_i})(x^{p^{i-j}}).
+\]
+In a choice tuple $(j_0,\dots,j_{L-1})$ with $0 \le j_i \le i$, an internal boundary $k \in \{1,\dots,L-1\}$ is \emph{splittable} if $i - j_i \ge k$ for all $i \ge k$. At any splittable boundary $k$, every monomial from the right factor ($i \ge k$) has all exponents divisible by $p^k$. When extracting $\coeff{x^{t(u)\one}}$, the left factor ($i < k$) must contribute exponents $\equiv a \pmod{p^k}$ where $a = t(u) \bmod p^k$; since its total degree is at most $Na$, every coordinate exponent is forced to equal $a$, factoring the diagonal extraction into the product of the left and right central coefficients (after substituting $x^{p^k} \mapsto x$ on the right). Splitting at all splittable boundaries decomposes every choice tuple uniquely into indivisible contiguous blocks; letting $A(w)$ denote the total indivisible contribution of a word $w$, we obtain the exact integer identity
+\[
+  B(t(u)) = \sum_{u = u^{(1)} \cdots u^{(h)}} \prod_{r=1}^h A(u^{(r)}).
+\]
+In an indivisible block $w$ of length $L$, every internal boundary $k \in \{1,\dots,L-1\}$ is covered by some interval $(i - j_i, i]$, whence $\sum_i j_i \ge L - 1$ and $p^{L-1} \mid A(w)$. Modulo $q = p^s$, all blocks of length $L > s$ vanish, while all blocks of length $\le s$ are uniquely determined recursively from $B(0),\dots,B(q-1) \bmod q$ (formalized in \texttt{lean/Phi4/DigitBlocks.lean}). Thus $(B(t)\bmod q)_{t\ge 0}$ is uniquely determined by its first $q$ entries.
+
+For Part~(1), any multilinear $P \in \Z[x_1,\dots,x_m]$ satisfies $P(x)^2 \equiv P(x^2) \pmod{2}$, hence $P(x)^4 \equiv P(x^2)^2 \pmod{4}$. Thus $e_t := \coeff{x^{t\one}} P^{2t}$ satisfies $e_{2k} \equiv e_k \pmod{4}$, and extracting the central coefficient of $P(x)^2 P(x^2)^{2k}$ forces odd degree~$1$ in each variable from $P(x)^2$, giving $e_{2k+1} \equiv e_1 e_k \pmod{4}$. Hence $e_t \equiv e_1^{s_2(t)} \pmod{4}$, where $s_2(t)$ is the binary digit sum of $t$. For any $4$-regular graph $K$ ($n \ge 5$), $d_1 = 2\M(K)$ is divisible by $4$ (since $2 \mid \M(K)$ for $n \ge 5$), so $d_t \equiv 0 \pmod{4}$ for all $t \ge 1$.
+
+For Parts~(2)--(3), Table~\ref{tab:obstructions} displays the verified initial tuples $(d_1,\dots,d_{q-1} \bmod q)$ from \texttt{diagonal-obstructions.json} (all $d_0 = 1$). To verify simultaneous equality of $(\M(K^{[r]}) \bmod q)_{r\ge 1}$ for $(P_{4,1}, P_{7,11})$ at $q=8$ and $(P_{8,4}, P_{8,16}, P_{8,38})$ at $q=9$, recall $\M(K^{[r]}) = (r!)^m d_r / (2r)!$ with $m \ge 8$ and Legendre's bound $v_p((2r)!) < 2r/(p-1)$:
+\begin{itemize}
+  \item For $p=2$, $r = 2k+t$ ($k \ge 1$, $t \in \{0,1\}$): $v_2(\M(K^{[r]})) \ge 8k - (4k+1) \ge 3$, so $\M(K^{[r]}) \equiv 0 \pmod{8}$ for all $r \ge 2$, while $\M(P_{4,1}) = 14 \equiv 246 = \M(P_{7,11}) \equiv 6 \pmod{8}$.
+  \item For $p=3$, $r = 3k+t$ ($k \ge 1$, $t \in \{0,1,2\}$): $v_3(\M(K^{[r]})) \ge 8k - (3k+1) \ge 4$, so $\M(K^{[r]}) \equiv 0 \pmod{9}$ for all $r \ge 3$, while all three graphs $P_{8,4}, P_{8,16}, P_{8,38}$ share $(\M_1, \M_2) \equiv (8,0) \pmod{9}$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Certified infinite-sequence obstructions modulo $q = 4, 8, 9$ (certificate \texttt{diagonal-\allowbreak obstructions.json}). Within each row, all listed graphs share $(d_t \bmod q)$ for every $t \ge 0$; in the last two rows they also share $(\M(K^{[r]}) \bmod q)$ for every $r \ge 1$.}
+\label{tab:obstructions}
+\small
+\begin{tabular}{@{}rlll@{}}
+\toprule
+$q$ & Graphs & Common $(d_1,\dots,d_{q-1}) \bmod q$ & $c_2^{(q)}$ \\
+\midrule
+$4$ & $P_{8,1},\ P_{8,5}$ & $0,0,0$ & $3,\ 0$ \\
+$8$ & $P_{8,36},\ P_{8,37}$ & $4,4,0,4,0,0,0$ & $1,\ 7$ \\
+$8$ & $P_{4,1},\ P_{7,11}$ & $4,4,0,4,0,0,0$ & $7,\ 1$ \\
+$9$ & $P_{8,4},\ P_{8,16},\ P_{8,38}$ & $7,0,7,7,0,0,0,0$ & $8,\ 0,\ 5$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Fixed-modulus higher-Martin obstruction and $q=25$ scaled-diagonal counterexample]
+For any fixed finite set of indices $r \ge 2$ and fixed $2$-adic precisions $2^{e_r}$, the tuple $(\M(K^{[r]}) \bmod 2^{e_r})$ cannot determine $c_2^{(4)}$ across all $n$: $v_2(\M(K^{[r]})) \ge m v_2(r!) - v_2((2r)!) \to \infty$ as $n \to \infty$, whereas both $c_2^{(4)} = 3$ (the circulant $C_n(1,2)$, with $\M(C_n(1,2)) = ((3n-2)2^{n-3}-2(-1)^n)/9 \equiv 2 \pmod{4}$~\cite{PanzerYeats}) and $c_2^{(4)} = 0$ (the doubled $n$-cycle, whose decompletion has $\Psi = \prod_{i=1}^{n-2}(x_i + y_i)$) occur at every $n \ge 5$.
+
+Moreover, testing the natural normalized candidate $h_j = d_{p^j-1}/(3p^{2j})$ inside Theorem~\ref{thm:B}'s recurrence reproduces all $41$ eight-loop primitives at $q = 4, 8, 9$ (including $P_{8,38}, P_{8,39}$ at $c_2^{(9)} = 5$), yet fails on the $6$-vertex octahedron $P_{4,1}$ at $q = 25$: direct transition recursion gives $h_1 = 139361068/3 \equiv 6 \pmod{25}$ and $h_2 \equiv 1 \pmod{25}$, so $-2h_2 + h_1^2 \equiv 9 \pmod{25}$, whereas the exact value is $c_2^{(25)}(P_{4,1}\setminus v) = 24 \pmod{25}$ (\texttt{hypotheses.json}). Whether two graphs ($n \ge 5$) with identical \emph{full integer} Martin sequences can differ in $c_2^{(q)}$ at some higher prime power $q \ge 8$ remains open.
+\end{remark}
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}]
+Let $\alpha, \beta \in T \subset R$ be the Teichm\"uller lifts of $A, B \in \F_q$, and set $\alpha_j := \alpha^{p^j}$, $\beta_j := \beta^{p^j}$. For any $a, b \in R$ and $h \ge 0$, the binomial theorem gives
+\[
+  C_h(a,b) := \coeff{x^{h\one}}\bigl(a E(x) + b \Psi_G(x)^2\bigr)^h
+  = \sum_{i=0}^h \binom{h}{i} a^{h-i} b^i d_i.
+\]
+Define $a_j(x) := (\alpha_j E + \beta_j \Psi_G^2)(x^{p^j})$ for $j \in \Z/s\Z$. Because $\alpha_{j+1} = \alpha_j^p$, $\beta_{j+1} = \beta_j^p$, and $\alpha_s = \alpha$, $\beta_s = \beta$, we have $a_{j+1} \equiv a_j^p \pmod{p}$ and $a_{j+s} = a_j$, which are the exact hypotheses of the pointwise identity~\eqref{eq:J} in Theorem~\ref{thm:B}. For every nonempty cut set $S \subseteq \Z/s\Z$, fixing a starting cut $j_0 \in S$ and substituting $y = x^{p^{j_0}}$ on $T^m$, the critical total degree $\deg(\alpha_j E + \beta_j \Psi_G^2) \le m$ forces the same zero-carry block factorization even though coefficients vary across blocks, giving
+\[
+  \pc{A E + B \Psi_G^2}_q \equiv (-1)^{m+1} \sum_{\varnothing \ne S \subseteq \Z/s\Z} (-1)^{|S|-1} \prod_{(j,\ell)\text{ block of }S} C_{p^\ell - 1}(\alpha_j, \beta_j) \pmod{q}.
+\]
+Every factor depends only on $m$ and $d_0,\dots,d_{q-1} \bmod q$. Since $\M(K^{[r]})$—hence every integer $d_r$—is completion- and twist-invariant~\cite{PanzerYeats}, the theorem follows.
+\end{proof}
+
+\section{Computational Census and Lean~4.36.0 Verification}
+
+\subsection{Two Independent Exact Engines and Exhaustive Census}
+
+We cross-validated all prime-power residues using two independent exact pipelines:
+\begin{enumerate}
+  \item \textbf{Finite-field denominator-reduction engine} (\texttt{src/reduction.py} and \texttt{src/count.cpp}): reduces $D^3$ (or $D^5$ directly from signed Dodgson minors in \texttt{src/dodgson.py}) over $\Z[x]$ while retaining integer content, then evaluates exact affine point counts over $\F_q$ ($q \in \{2,3,4,5,8,9,16,25\}$) in compiled C++ using projective scaling on the first nonzero coordinate and a quadratic root table on the last variable. Small graphs ($n \le 8$) are additionally cross-checked against raw Kirchhoff point counts $\pc{\Psi_G}_q / q^2 \bmod q$ (\texttt{raw.json}).
+  \item \textbf{Pure-integer diagonal-coefficient engine} (\texttt{src/diagonals.py}, \texttt{src/diagonal.cpp}): computes exact integer central coefficients $b_j = B(p^j - 1)$ of the terminal Brown denominator via multi-prime DFT projection ($\lambda \equiv 1 \bmod (r+1)$) and exact CRT reconstruction above $2\|F\|_1^r$, then applies Theorem~\ref{thm:B} without ever computing a finite-field point count (\texttt{denominator-diagonals.json}).
+\end{enumerate}
+
+The main census (\texttt{census.json}) covers $82$ completed $4$-regular graphs and $349$ non-isomorphic decompletion orbits across $q \in \{2,3,4,8,9,16\}$ (with $q=25$ on $323$ orbits): all simple $4$-regular graphs with $5 \le n \le 9$ vertices, all $49$ cyclically $6$-edge-connected $10$-vertex simple graphs ($41$ eight-loop primitives $P_{8,1},\dots,P_{8,41}$ from~\cite{PanzerSchnetz} with $203$ orbits, plus all $8$ graphs $S_{10,1},\dots,S_{10,8}$ having $3$-vertex cuts), plus $9$-loop ($P_{9,1},P_{9,2},P_{9,166}$; $13$ orbits) and $10$-loop ($P_{10,1},P_{10,2},P_{10,330}$; $20$ orbits) samples. On $P_{10,330}$, $12$ orbits reduce to $P_{8,37}$ via all-prime-power double-triangle reduction preserving the deleted vertex~\cite[Theorem~3.5]{HSSY}, and two orbits ($v=0,10$) are independently recomputed directly via Brown reduction through $q=16$ (\texttt{high-loop-direct.json}). Together with the remaining $11$ ten-vertex simple $4$-regular graphs ($38$ orbits, all certified zero at every prime power in \texttt{ten-vertex-cuts.json}), all $49$ five-vertex ($78$ orbits) and $15$ four-vertex ($17$ orbits) multigraphs (\texttt{boundary.json}), and Proposition~\ref{prop:multiedge}, every $4$-regular graph with $5 \le n \le 10$ vertices satisfies completion invariance at $q = 4, 8, 9, 16$. Table~\ref{tab:P8} records the complete $8$-loop primitive census (all $203$ orbits agree within each graph).
+
+Additional certified checks include: $538$ independently recomputed Martin invariants matching~\cite{PanzerYeats}'s ancillary table \texttt{Martin4.txt} ($328/328$ at $8$ loops, \texttt{martin.json}); $9$ explicit four-vertex twists and $30$ explicit double-triangle reductions (\texttt{relations.json}); $984$ pencil parameter evaluations across all $41$ eight-loop primitives plus $173$ direct spanning-tree pencil verifications up to $q=25$ (\texttt{pencil.json}); and the $7$-loop primitive $P_{7,11}$, whose values $c_2^{(4)} = 3$ and $c_2^{(8)} = 1$ give a short direct proof that $\pc{\Psi_{P_{7,11}\setminus v}}_q$ is not a polynomial in $q$.
+
+\begin{table}[t]
+\centering
+\caption{Complete prime-power $c_2$ table for all $41$ eight-loop primitive $\phi^4$ graphs $P_{8,1},\dots,P_{8,41}$ ($203$ decompletion orbits total; all orbits of each graph coincide at $q = 2, 4, 8, 9, 16$). Eighteen graphs have $c_2^{(4)} = 3$ and twenty-three have $c_2^{(4)} = 0$.}
+\label{tab:P8}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrr@{\hspace{14pt}}lrrrrrrr@{}}
+\toprule
+Graph & Orb & $\M(K)$ & $q{=}2$ & $4$ & $8$ & $9$ & $16$ & Graph & Orb & $\M(K)$ & $q{=}2$ & $4$ & $8$ & $9$ & $16$ \\
+\midrule
+$P_{8,1}$  &  1 & 398 & 1 & 3 & 7 & 8 & 15 & $P_{8,22}$ &  4 & 548 & 0 & 0 & 0 & 0 & 0 \\
+$P_{8,2}$  &  6 & 470 & 1 & 3 & 7 & 8 & 15 & $P_{8,23}$ &  6 & 582 & 1 & 3 & 7 & 8 & 15 \\
+$P_{8,3}$  &  3 & 470 & 1 & 3 & 7 & 8 & 15 & $P_{8,24}$ &  4 & 656 & 0 & 0 & 0 & 8 & 0 \\
+$P_{8,4}$  & 10 & 494 & 1 & 3 & 7 & 8 & 15 & $P_{8,25}$ &  5 & 564 & 0 & 0 & 0 & 0 & 0 \\
+$P_{8,5}$  &  5 & 516 & 0 & 0 & 0 & 0 & 0  & $P_{8,26}$ &  4 & 608 & 0 & 0 & 0 & 8 & 0 \\
+$P_{8,6}$  &  3 & 510 & 1 & 3 & 7 & 8 & 15 & $P_{8,27}$ &  4 & 572 & 0 & 0 & 0 & 0 & 0 \\
+$P_{8,7}$  &  5 & 518 & 1 & 3 & 7 & 8 & 15 & $P_{8,28}$ &  4 & 608 & 0 & 0 & 0 & 8 & 0 \\
+$P_{8,8}$  &  6 & 518 & 1 & 3 & 7 & 8 & 15 & $P_{8,29}$ &  6 & 584 & 0 & 0 & 0 & 8 & 0 \\
+$P_{8,9}$  &  6 & 510 & 1 & 3 & 7 & 8 & 15 & $P_{8,30}$ &  5 & 602 & 1 & 3 & 1 & 0 & 15 \\
+$P_{8,10}$ &  9 & 548 & 0 & 0 & 0 & 0 & 0  & $P_{8,31}$ &  7 & 624 & 0 & 0 & 0 & 8 & 0 \\
+$P_{8,11}$ &  3 & 524 & 0 & 0 & 0 & 0 & 0  & $P_{8,32}$ &  2 & 620 & 0 & 0 & 0 & 0 & 0 \\
+$P_{8,12}$ &  6 & 548 & 0 & 0 & 0 & 0 & 0  & $P_{8,33}$ &  6 & 618 & 1 & 3 & 1 & 0 & 15 \\
+$P_{8,13}$ & 10 & 542 & 1 & 3 & 7 & 8 & 15 & $P_{8,34}$ &  3 & 620 & 0 & 0 & 0 & 0 & 0 \\
+$P_{8,14}$ & 10 & 534 & 1 & 3 & 7 & 8 & 15 & $P_{8,35}$ &  2 & 624 & 0 & 0 & 0 & 8 & 0 \\
+$P_{8,15}$ &  6 & 524 & 0 & 0 & 0 & 0 & 0  & $P_{8,36}$ &  2 & 602 & 1 & 3 & 1 & 0 & 15 \\
+$P_{8,16}$ &  3 & 584 & 0 & 0 & 0 & 0 & 0  & $P_{8,37}$ &  6 & 638 & 1 & 3 & 7 & 0 & 15 \\
+$P_{8,17}$ &  5 & 582 & 1 & 3 & 7 & 8 & 15 & $P_{8,38}$ &  3 & 656 & 0 & 0 & 0 & 5 & 0 \\
+$P_{8,18}$ &  8 & 564 & 0 & 0 & 0 & 0 & 0  & $P_{8,39}$ &  4 & 660 & 0 & 0 & 0 & 5 & 0 \\
+$P_{8,19}$ &  4 & 572 & 0 & 0 & 0 & 0 & 0  & $P_{8,40}$ &  1 & 728 & 0 & 0 & 0 & 8 & 0 \\
+$P_{8,20}$ & 10 & 566 & 1 & 3 & 7 & 8 & 15 & $P_{8,41}$ &  1 & 684 & 0 & 0 & 0 & 0 & 0 \\
+$P_{8,21}$ &  5 & 542 & 1 & 3 & 7 & 8 & 15 & & & & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Lean~4.36.0 Machine-Checked Formalization}
+
+The directory \texttt{lean/} contains a standalone pure Lean~4.36.0 formalization (zero external dependencies) across eight modules (\texttt{Phi4/Residues}, \texttt{Four}, \texttt{PrimeField}, \texttt{Cycles}, \texttt{CutWeights}, \texttt{Lifting}, \texttt{DigitBlocks}, \texttt{Witness}) plus \texttt{Audit.lean}. A clean build (\texttt{lake clean \&\& lake build \&\& lake env lean Audit.lean}) compiles $20/20$ jobs with zero warnings and exports $32$ theorems using only standard constructive axioms (\texttt{propext}, \texttt{Quot.sound}, or empty axiom set—zero \texttt{sorry}, \texttt{admit}, \texttt{Classical.choice}, or \texttt{Lean.ofReduceBool}):
+\begin{itemize}
+  \item \texttt{Phi4.four\_extraction}, \texttt{Phi4.odd\_zeros}, \texttt{Phi4.odd\_four\_over\_two}: arbitrary-dimension $\mathrm{GR}(4,2)$ norm extraction and proof that for every critical multiquadratic in odd dimension $2k+1$, $\pc{f}_4 \bmod 4 = \pc{f}_2 \bmod 2 = \coeff{x^{\one}} f \bmod 2$.
+  \item \texttt{Phi4.weighted\_cut\_cancellation}, \texttt{Phi4.free\_cut}: general-$s$, arbitrary-$p$ covering divisibility core of Theorem~\ref{thm:B}.
+  \item \texttt{Phi4.principal\_unit}, \texttt{Phi4.critical\_block}, \texttt{Phi4.finite\_digit\_criterion}: general-$p$ principal-unit lifting, critical base-$q$ zero-carry uniqueness, and the strong-induction finite-digit criterion of Theorem~\ref{thm:C}.
+  \item {\raggedright Kernel-verified arithmetic witnesses in \texttt{Phi4/Witness.lean}: \texttt{dunce\_raw}, \texttt{doubled\_path\_raw}, \texttt{split\_quadratic\_raw}, \texttt{cyclotomic\_eight}, \texttt{cyclotomic\_nine}, \texttt{k3\_eight\_arithmetic}, \texttt{k3\_nine\_arithmetic}, and \texttt{nine\_collision\_arithmetic} certify the $4$-vertex sharp boundary, $P_{8,36}$, $P_{8,37}$, and the $q=9$ triple collision.\par}
+\end{itemize}
+All $42$ tests in \texttt{tests/} (checking all $15$ SHA-256 certificates, native C++ rebuilds, theorems, tables, and the Lean~4 audit) pass deterministically.
+
+\begin{thebibliography}{10}
+\bibitem{BrownSchnetzK3}
+F.~Brown and O.~Schnetz, \emph{A K3 in $\phi^4$}, Duke Math.\ J.\ \textbf{161} (2012), 1817--1862, \href{https://arxiv.org/abs/1006.4064}{arXiv:1006.4064}.
+
+\bibitem{BSY}
+F.~Brown, O.~Schnetz, and K.~Yeats, \emph{Properties of $c_2$ invariants of Feynman graphs}, Adv.\ Theor.\ Math.\ Phys.\ \textbf{18} (2014), 323--362, \href{https://arxiv.org/abs/1203.0188}{arXiv:1203.0188}.
+
+\bibitem{EsipovaYeats}
+M.~S.~Esipova and K.~Yeats, \emph{A result on the $c_2$ invariant for powers of primes}, preprint (2022), \href{https://arxiv.org/abs/2206.06835}{arXiv:2206.06835}.
+
+\bibitem{HSSY}
+S.~Hu, O.~Schnetz, J.~Shaw, and K.~Yeats, \emph{Further investigations into the graph theory of $\phi^4$-periods and the $c_2$ invariant}, Ann.\ Inst.\ Henri Poincar\'e D \textbf{9} (2022), 473--524, \href{https://arxiv.org/abs/1812.08751}{arXiv:1812.08751}.
+
+\bibitem{HuYeats}
+S.~Hu and K.~Yeats, \emph{Completing the $c_2$ completion conjecture for $p=2$}, preprint (2022), \href{https://arxiv.org/abs/2206.07223}{arXiv:2206.07223}.
+
+\bibitem{MellitVlasenko}
+A.~Mellit and M.~Vlasenko, \emph{Dwork's congruences for the constant terms of powers of a Laurent polynomial}, Int.\ J.\ Number Theory \textbf{12} (2016), 313--321, \href{https://arxiv.org/abs/1306.5811}{arXiv:1306.5811}.
+
+\bibitem{PanzerSchnetz}
+E.~Panzer and O.~Schnetz, \emph{The Galois coaction on $\phi^4$ periods}, Commun.\ Number Theory Phys.\ \textbf{11} (2017), 657--705, \href{https://arxiv.org/abs/1603.04289}{arXiv:1603.04289}.
+
+\bibitem{PanzerYeats}
+E.~Panzer and K.~Yeats, \emph{Feynman symmetries of the Martin and $c_2$ invariants of regular graphs}, Combinatorial Theory \textbf{5}(1) (2025), \#10, \href{https://arxiv.org/abs/2304.05299}{arXiv:2304.05299}.
+
+\bibitem{SchnetzFq}
+O.~Schnetz, \emph{Quantum field theory over $\mathbb{F}_q$}, Electron.\ J.\ Combin.\ \textbf{18} (2011), \#P102, \href{https://arxiv.org/abs/0909.0905}{arXiv:0909.0905}.
+
+\bibitem{SchnetzGeo}
+O.~Schnetz, \emph{Geometries in perturbative quantum field theory}, Commun.\ Number Theory Phys.\ \textbf{15} (2021), 743--791, \href{https://arxiv.org/abs/1905.08083}{arXiv:1905.08083}.
+
+\bibitem{Vlasenko}
+M.~Vlasenko, \emph{Higher Hasse--Witt matrices}, Indagationes Mathematicae \textbf{29} (2018), no.~5, 1411--1424, \href{https://arxiv.org/abs/1605.06440}{arXiv:1605.06440}.
+\end{thebibliography}
+
+\end{document}

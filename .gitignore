@@ -1,0 +1,30 @@
+# Local references (downloaded arXiv papers - never commit)
+references/
+
+# Python environments and caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Lean 4 build artifacts
+lean/.lake/
+.lake/
+
+# LaTeX auxiliary files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# Scratch / OS files
+scratch/
+.DS_Store
+.licenses/
